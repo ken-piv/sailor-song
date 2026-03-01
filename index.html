@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sailor Song">
+<meta name="theme-color" content="#0c1445">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Sailor Song Scavenger Hunt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: linear-gradient(135deg, #0c1445 0%, #1a237e 30%, #283593 60%, #1565c0 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: #e8eaf6;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    overscroll-behavior-y: none;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(12, 20, 69, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .progress-bar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef5350, #ff8a65);
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  .progress-text {
+    font-size: 0.72em;
+    font-weight: 600;
+    color: #90caf9;
+    white-space: nowrap;
+    min-width: 42px;
+    text-align: right;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    text-align: center;
+    padding: 36px 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,0.03) 0%, transparent 70%);
+    animation: shimmer 8s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(30px); }
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2em;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, #e8eaf6, #90caf9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+  }
+
+  .hero .subtitle {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1em;
+    color: #90caf9;
+    margin-bottom: 6px;
+  }
+
+  .hero .names {
+    font-weight: 300;
+    font-size: 0.85em;
+    color: #7986cb;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .instructions {
+    max-width: 600px;
+    margin: 0 auto 24px;
+    padding: 0 20px;
+    text-align: center;
+    font-size: 0.85em;
+    color: #9fa8da;
+    line-height: 1.6;
+  }
+
+  /* ── Stops ── */
+  .stops-container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 12px 120px;
+  }
+
+  .line-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 0 4px;
+  }
+
+  .line-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #ef5350;
+    box-shadow: 0 0 12px rgba(239,83,80,0.5);
+    flex-shrink: 0;
+  }
+
+  .line-label span {
+    font-size: 0.7em;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #ef5350;
+    font-weight: 600;
+  }
+
+  .stop-card {
+    position: relative;
+    margin-bottom: 10px;
+    padding-left: 26px;
+  }
+
+  .stop-card::before {
+    content: '';
+    position: absolute;
+    left: 5px; top: 0; bottom: -10px;
+    width: 2px;
+    background: linear-gradient(180deg, #ef5350, #ef535088);
+    border-radius: 2px;
+  }
+
+  .stop-card:last-child::before { bottom: 50%; }
+
+  .stop-dot {
+    position: absolute;
+    left: 0; top: 14px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #ef5350;
+    border: 2px solid #1a237e;
+    z-index: 1;
+    transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+  }
+
+  .stop-card.completed .stop-dot {
+    background: #66bb6a;
+    box-shadow: 0 0 8px rgba(102,187,106,0.5);
+    transform: scale(1.15);
+  }
+
+  .card-inner {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px 14px 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  .stop-card.completed .card-inner {
+    background: rgba(102,187,106,0.06);
+    border-color: rgba(102,187,106,0.15);
+  }
+
+  .stop-number {
+    font-size: 0.62em;
+    font-weight: 600;
+    color: #ef5350;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    transition: color 0.3s;
+  }
+
+  .stop-card.completed .stop-number { color: #66bb6a; }
+
+  .stop-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15em;
+    font-weight: 700;
+    color: #e8eaf6;
+    margin-bottom: 8px;
+  }
+
+  .lyric-quote {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 0.88em;
+    color: #90caf9;
+    padding: 8px 12px;
+    border-left: 2px solid rgba(239,83,80,0.5);
+    background: rgba(239,83,80,0.05);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+
+  .task {
+    font-size: 0.84em;
+    color: #c5cae9;
+    line-height: 1.6;
+  }
+
+  .task strong { color: #e8eaf6; font-weight: 600; }
+
+  .place-name {
+    display: inline;
+    color: #ffab91;
+    font-weight: 500;
+  }
+
+  /* ── Checkbox ── */
+  .checkbox-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .checkbox-row input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 28px; height: 28px;
+    border: 2px solid #7986cb;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+
+  .checkbox-row input[type="checkbox"]:checked {
+    background: #66bb6a;
+    border-color: #66bb6a;
+    transform: scale(1.05);
+  }
+
+  .checkbox-row input[type="checkbox"]:checked::after {
+    content: '\2713';
+    position: absolute;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .checkbox-row input[type="checkbox"]:active {
+    transform: scale(0.92);
+  }
+
+  .checkbox-row label {
+    font-size: 0.8em;
+    color: #9fa8da;
+    cursor: pointer;
+    padding: 6px 0;
+    flex: 1;
+    transition: all 0.3s;
+  }
+
+  .checkbox-row input[type="checkbox"]:checked + label {
+    color: #66bb6a;
+    text-decoration: line-through;
+    text-decoration-color: rgba(102,187,106,0.4);
+  }
+
+  /* ── Footer ── */
+  .footer-note {
+    text-align: center;
+    padding: 24px 20px 40px;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: #7986cb;
+    font-size: 0.9em;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* ── Jump button ── */
+  .jump-btn {
+    display: none;
+    position: fixed;
+    bottom: 24px; right: 16px;
+    z-index: 50;
+    padding: 12px 18px;
+    background: rgba(239,83,80,0.9);
+    border: none;
+    border-radius: 30px;
+    color: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78em;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(239,83,80,0.4);
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .jump-btn:active { transform: scale(0.95); }
+  .jump-btn.show { display: block; }
+
+  /* ── Celebration ── */
+  .celebration {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(12, 20, 69, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px 20px;
+    flex-direction: column;
+    gap: 16px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .celebration.show { display: flex; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .celebration h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8em;
+    background: linear-gradient(135deg, #e8eaf6, #90caf9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .celebration p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: #90caf9;
+    font-size: 1em;
+    max-width: 300px;
+    line-height: 1.6;
+  }
+
+  .celebration button {
+    margin-top: 8px;
+    padding: 12px 32px;
+    background: rgba(239,83,80,0.2);
+    border: 1px solid #ef5350;
+    color: #ef5350;
+    border-radius: 30px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85em;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .celebration button:active {
+    transform: scale(0.95);
+    background: rgba(239,83,80,0.3);
+  }
+
+  /* ── Install banner ── */
+  .install-banner {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 150;
+    background: rgba(12, 20, 69, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid rgba(239,83,80,0.3);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .install-banner.show { display: block; }
+
+  .install-banner p {
+    font-size: 0.82em;
+    color: #c5cae9;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .install-banner .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .install-banner button {
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82em;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .install-banner button:active { transform: scale(0.95); }
+
+  .install-banner .install-btn {
+    background: #ef5350;
+    color: white;
+  }
+
+  .install-banner .dismiss-btn {
+    background: rgba(255,255,255,0.08);
+    color: #9fa8da;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar">
+  <div class="progress-bar-inner">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-text" id="progressText">0 / 27</div>
+  </div>
+</div>
+
+<div class="hero">
+  <h1>Sailor Song</h1>
+  <div class="subtitle">A Red Line Scavenger Hunt</div>
+  <div class="names">Kennedy & Rachel</div>
+</div>
+
+<div class="instructions">
+  27 stops. 1 song. Every task within a 5-minute walk from the platform.<br>
+  Check each off as you go. No rules on direction or order.
+</div>
+
+<div class="stops-container">
+
+  <div class="line-label">
+    <div class="line-dot"></div>
+    <span>WMATA Red Line — Shady Grove</span>
+  </div>
+
+  <div class="stop-card" id="card-1">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 01</div>
+      <div class="stop-name">Shady Grove</div>
+      <div class="lyric-quote">"We can go forever until you wanna sit it out"</div>
+      <div class="task">The end of the line, or the beginning. Find the benches at the bus loop outside the station. <strong>Sit together and make a pact:</strong> you're going all 27 stops. Write the time you start on each other's wrists. Going forever starts now.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s1" data-stop="1"><label for="s1">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-2">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 02</div>
+      <div class="stop-name">Rockville</div>
+      <div class="lyric-quote">"And when you get a taste, can you tell me, what's my flavor?"</div>
+      <div class="task">Walk to <span class="place-name">Rockville Town Square</span> (2 min). One of you goes into any food spot and gets a mystery bite or drink for the other. <strong>The receiver has to guess every ingredient.</strong> Wrong guesses = a dare of the buyer's choosing.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s2" data-stop="2"><label for="s2">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-3">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 03</div>
+      <div class="stop-name">Twinbrook</div>
+      <div class="lyric-quote">"And we can run away to the walls inside your house"</div>
+      <div class="task">Head into <span class="place-name">Twinbrook Quarter</span> (3 min), the brand new development. Find the most interesting wall, mural, or architectural detail you can. <strong>Take a photo together in front of it</strong>. These are the walls of your temporary house today.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s3" data-stop="3"><label for="s3">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-4">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 04</div>
+      <div class="stop-name">North Bethesda</div>
+      <div class="lyric-quote">"I saw her in the rightest way, looking like Anne Hathaway"</div>
+      <div class="task">Walk to <span class="place-name">iPic Theaters at Pike & Rose</span> (4 min). Stand under the theater marquee and <strong>do your best red-carpet walk for each other.</strong> Film it. Channel your inner Hathaway. Whoever's more convincing gets to pick the next snack.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s4" data-stop="4"><label for="s4">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-5">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 05</div>
+      <div class="stop-name">Grosvenor–Strathmore</div>
+      <div class="lyric-quote">"I saw her in the rightest way"</div>
+      <div class="task">Cross the pedestrian bridge to <span class="place-name">The Music Center at Strathmore</span> (3 min). Stand in the lobby or by the entrance and <strong>hum or sing a line of Sailor Song to each other.</strong> The "rightest way" to see someone is through music. Bonus: check what's playing soon and plan a return trip.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s5" data-stop="5"><label for="s5">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-6">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 06</div>
+      <div class="stop-name">Medical Center</div>
+      <div class="lyric-quote">"My mom says that she's worried"</div>
+      <div class="task">You're at the NIH/Walter Reed stop. Moms worry. <strong>Each of you text or call your mom right now</strong> (or someone who worries about you) and tell them you're on an adventure and you're fine. Screenshot the reply. Funniest worried-mom text wins.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s6" data-stop="6"><label for="s6">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-7">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 07</div>
+      <div class="stop-name">Bethesda</div>
+      <div class="lyric-quote">"And when you get a taste, can you tell me, what's my flavor?"</div>
+      <div class="task">Walk to any of Bethesda's many restaurants or <span class="place-name">Bethesda Row</span> (3 min). <strong>Each pick a single word that describes the other person's "flavor"</strong>. Write it on a napkin and swap. Keep the napkins.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s7" data-stop="7"><label for="s7">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-8">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 08</div>
+      <div class="stop-name">Friendship Heights</div>
+      <div class="lyric-quote">"You're dripping in my favor"</div>
+      <div class="task">This is the shopping stop. Walk to <span class="place-name">the shops along Wisconsin Ave</span> (2 min). Go into any store and <strong>pick out one item you think the other person would look incredible in.</strong> Try it on if you can. Drip check. No purchase required, just the compliment.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s8" data-stop="8"><label for="s8">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-9">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 09</div>
+      <div class="stop-name">Tenleytown–AU</div>
+      <div class="lyric-quote">"Do the things you said you'd do to me, to me"</div>
+      <div class="task">University neighborhood = promises and ambition. Find a spot to sit near the station. <strong>Each write down one thing you've promised the other person</strong> (or want to promise them) on your phone's notes app. Read them aloud. Hold each other to it.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s9" data-stop="9"><label for="s9">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-10">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 10</div>
+      <div class="stop-name">Van Ness–UDC</div>
+      <div class="lyric-quote">"I sleep so I can see you 'cause I hate to wait so long"</div>
+      <div class="task">Find a bench or grassy spot near the station. <strong>Set a 60-second timer. Both close your eyes.</strong> Think about a favorite memory with the other person. When the timer goes off, share what you saw. The song says sleep is just a shortcut to seeing someone you love.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s10" data-stop="10"><label for="s10">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-11">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 11</div>
+      <div class="stop-name">Cleveland Park</div>
+      <div class="lyric-quote">"And when we're getting dirty, I forget all that is wrong"</div>
+      <div class="task">Walk to <span class="place-name">All Fired Up</span> pottery studio on Connecticut Ave (2 min). If it's open, <strong>paint something small together</strong>. A mug, a plate, anything. Get your hands dirty. If it's closed, find the mural nearby and take a "dirty hands" photo pretending you just made art.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s11" data-stop="11"><label for="s11">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-12">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 12</div>
+      <div class="stop-name">Woodley Park–Zoo</div>
+      <div class="lyric-quote">"I can be the cat, baby, you can be the mouse"</div>
+      <div class="task">Head toward the <span class="place-name">National Zoo</span> entrance (5 min walk down the hill). If you go in, <strong>find the Great Cats exhibit and the Small Mammal House.</strong> Decide: who's the cat and who's the mouse? Take a photo by whichever animal matches your assigned role.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s12" data-stop="12"><label for="s12">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-13">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 13</div>
+      <div class="stop-name">Dupont Circle</div>
+      <div class="lyric-quote">"And when you get a taste, can you tell me, what's my flavor?"</div>
+      <div class="task">Walk to <span class="place-name">Dolcezza Gelato</span> on Connecticut Ave (3 min). <strong>Each of you orders a flavor FOR the other person</strong>. No discussing it first. The flavor you pick reveals what you think their essence is. Sweet? Tart? Complex? Explain your choice.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s13" data-stop="13"><label for="s13">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-14">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 14</div>
+      <div class="stop-name">Farragut North</div>
+      <div class="lyric-quote">"Oh, won't you kiss me on the mouth and love me like a sailor?"</div>
+      <div class="task">Walk to <span class="place-name">Farragut Square</span> (1 min). Find the statue of <strong>Admiral David Farragut</strong>, a real, actual sailor. The most famous naval commander of the Civil War. Stand at the base of his statue and <strong>kiss.</strong> He'd approve. That's the whole task.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s14" data-stop="14"><label for="s14">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-15">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 15</div>
+      <div class="stop-name">Metro Center</div>
+      <div class="lyric-quote">"We can go forever"</div>
+      <div class="task">The hub where Red, Blue, Orange, and Silver all converge. You could transfer anywhere. <strong>Stand in front of the system map together and each point to one place you want to go together someday</strong>. Not a metro stop, anywhere in the world. Take a photo pointing at the map. You can go forever from here.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s15" data-stop="15"><label for="s15">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-16">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 16</div>
+      <div class="stop-name">Gallery Place–Chinatown</div>
+      <div class="lyric-quote">"And we can laugh off things that we know nothing about"</div>
+      <div class="task">Walk to <span class="place-name">The Escape Game or Escape the Room</span> on F St / 7th St (2 min). <strong>Book the shortest room available and try to solve puzzles about things you genuinely know nothing about.</strong> Laugh when you fail. That's the point. (If no time, walk under the Friendship Arch and try to read the Chinese characters to each other.)</div>
+      <div class="checkbox-row"><input type="checkbox" id="s16" data-stop="16"><label for="s16">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-17">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 17</div>
+      <div class="stop-name">Judiciary Square</div>
+      <div class="lyric-quote">"I don't believe in God, but I believe that you're my savior"</div>
+      <div class="task">You're surrounded by courthouses. Places where people swear oaths and make declarations. Walk to the <span class="place-name">National Law Enforcement Officers Memorial</span> (2 min). <strong>Stand in the plaza and each declare one non-negotiable belief you hold about the other person.</strong> Make it count. This is your courthouse.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s17" data-stop="17"><label for="s17">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-18">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 18</div>
+      <div class="stop-name">Union Station</div>
+      <div class="lyric-quote">"Love me like a sailor"</div>
+      <div class="task">The grand hall of Union Station is where people have been arriving and departing for over a century. Soldiers, sailors, lovers. <strong>Walk into the Main Hall, find each other across the room, and do the dramatic movie-reunion run toward each other.</strong> Full commitment. Let the tourists stare. Sailors always come home.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s18" data-stop="18"><label for="s18">Done</label></div>
+    </div>
+  </div>
+
+  <div class="line-label" style="margin-top: 24px;">
+    <div class="line-dot"></div>
+    <span>Red Line — Glenmont Branch</span>
+  </div>
+
+  <div class="stop-card" id="card-19">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 19</div>
+      <div class="stop-name">NoMa–Gallaudet U</div>
+      <div class="lyric-quote">"Begging, 'Baby, would you please'"</div>
+      <div class="task">Gallaudet University, the world's only university for the deaf and hard of hearing, is right here. <strong>Look up the ASL sign for "please" and "kiss" and sign them to each other on the platform.</strong> Some pleas are louder without words.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s19" data-stop="19"><label for="s19">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-20">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 20</div>
+      <div class="stop-name">Rhode Island Ave</div>
+      <div class="lyric-quote">"Laughing while she hit her pen and coughed, and coughed"</div>
+      <div class="task">Find a coffee shop or cafe near the station (there are a few on Rhode Island Ave). <strong>Order the strongest, most ridiculous espresso drink they offer. Try to drink it without coughing or making a face.</strong> Film each other's attempts. Laugh accordingly.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s20" data-stop="20"><label for="s20">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-21">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 21</div>
+      <div class="stop-name">Brookland–CUA</div>
+      <div class="lyric-quote">"I don't believe in God, but I believe that you're my savior"</div>
+      <div class="task">Walk toward <span class="place-name">the Basilica of the National Shrine of the Immaculate Conception</span> (5 min), the largest Catholic church in North America. Whether or not you believe, <strong>go inside and sit in the silence together for two full minutes.</strong> The song is about finding something sacred in a person. Notice what that feels like in a sacred space.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s21" data-stop="21"><label for="s21">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-22">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 22</div>
+      <div class="stop-name">Fort Totten</div>
+      <div class="lyric-quote">"Until you wanna sit it out"</div>
+      <div class="task">Walk into <span class="place-name">Fort Totten Park</span> (4 min) where actual Civil War fort ruins remain in the woods. <strong>Find the old earthworks and sit on them.</strong> These walls held people who waited and waited for someone to come home, like a sailor's partner. Rest here. You've earned it. Decide together: keep going or sit it out?</div>
+      <div class="checkbox-row"><input type="checkbox" id="s22" data-stop="22"><label for="s22">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-23">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 23</div>
+      <div class="stop-name">Takoma</div>
+      <div class="lyric-quote">"And we can laugh off things that we know nothing about"</div>
+      <div class="task">Walk to <span class="place-name">People's Book</span> or <span class="place-name">HouseMouse Books</span> in Takoma Park (5 min). Each pick a book from a section you know absolutely nothing about. <strong>Open to a random page and read a passage aloud to the other with full dramatic conviction.</strong> Astrophysics? Crochet? Slovenian poetry? Laugh off the things you know nothing about.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s23" data-stop="23"><label for="s23">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-24">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 24</div>
+      <div class="stop-name">Silver Spring</div>
+      <div class="lyric-quote">"And when we're getting dirty, I forget all that is wrong"</div>
+      <div class="task">Downtown Silver Spring has a <span class="place-name">fountain plaza outside the Civic Building</span> on Ellsworth Dr (3 min). In warm weather, <strong>take your shoes off and walk through the fountain jets together.</strong> Get a little dirty. Forget what's wrong. (In cold weather: find the messiest, most loaded food item you can at any nearby restaurant. Eat it without utensils.)</div>
+      <div class="checkbox-row"><input type="checkbox" id="s24" data-stop="24"><label for="s24">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-25">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 25</div>
+      <div class="stop-name">Forest Glen</div>
+      <div class="lyric-quote">"I sleep so I can see you and I hate to wait so long"</div>
+      <div class="task">The old <span class="place-name">Forest Glen Seminary</span> (now part of Walter Reed) has a castle-like tower visible from the station area, the kind of building you'd see in a dream. <strong>Find the best view of it you can and take a photo that looks like it belongs in a dream sequence.</strong> This is the stop about longing and imagining.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s25" data-stop="25"><label for="s25">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-26">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 26</div>
+      <div class="stop-name">Wheaton</div>
+      <div class="lyric-quote">"Can you tell me, what's my flavor?"</div>
+      <div class="task">Wheaton has some of the most diverse food in the DMV. <strong>Pick a cuisine neither of you has ever tried.</strong> Walk into <span class="place-name">Wheaton's restaurant row on University Blvd</span> (3 min). Salvadoran, Ethiopian, Chinese, Korean, Vietnamese. Order one dish. Share it. Discover a new flavor together.</div>
+      <div class="checkbox-row"><input type="checkbox" id="s26" data-stop="26"><label for="s26">Done</label></div>
+    </div>
+  </div>
+
+  <div class="stop-card" id="card-27">
+    <div class="stop-dot"></div>
+    <div class="card-inner">
+      <div class="stop-number">Stop 27</div>
+      <div class="stop-name">Glenmont</div>
+      <div class="lyric-quote">"We can go forever"</div>
+      <div class="task">The last stop. End of the line. <strong>Check the time and compare it to what you wrote on each other's wrists at Shady Grove.</strong> You went forever (or at least it felt like it). Take a final photo on the platform. You've kissed like sailors, gotten dirty, laughed at things you didn't understand, and ran through every wall. <strong>The song is over. The hunt is done.</strong></div>
+      <div class="checkbox-row"><input type="checkbox" id="s27" data-stop="27"><label for="s27">Done</label></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer-note">
+  "Kiss me on the mouth and love me like a sailor"<br><br>
+  Gigi Perez, <em>Sailor Song</em>
+</div>
+
+<button class="jump-btn" id="jumpBtn" aria-label="Jump to next stop">Next stop</button>
+
+<div class="celebration" id="celebration">
+  <h2>You went forever.</h2>
+  <p>"Kiss me on the mouth and love me like a sailor"</p>
+  <p>27 / 27 stops complete.</p>
+  <button onclick="document.getElementById('celebration').classList.remove('show')">Close</button>
+</div>
+
+<div class="install-banner" id="installBanner">
+  <p>Add <strong>Sailor Song</strong> to your home screen for the full app experience.</p>
+  <div class="btn-row">
+    <button class="install-btn" id="installBtn">Install</button>
+    <button class="dismiss-btn" id="dismissBtn">Not now</button>
+  </div>
+</div>
+
+<script>
+  /* ── Service Worker ── */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  /* ── Install prompt ── */
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+
+  document.getElementById('installBtn').addEventListener('click', () => {
+    const banner = document.getElementById('installBanner');
+    banner.classList.remove('show');
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+    }
+  });
+
+  document.getElementById('dismissBtn').addEventListener('click', () => {
+    document.getElementById('installBanner').classList.remove('show');
+  });
+
+  /* ── Progress + State ── */
+  const TOTAL = 27;
+  const STORAGE_KEY = 'sailor-song-hunt';
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return {};
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function updateProgress() {
+    const checked = document.querySelectorAll('input[type="checkbox"]:checked').length;
+    const pct = (checked / TOTAL) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = checked + ' / ' + TOTAL;
+
+    for (let i = 1; i <= TOTAL; i++) {
+      const cb = document.getElementById('s' + i);
+      const card = document.getElementById('card-' + i);
+      if (cb && card) card.classList.toggle('completed', cb.checked);
+    }
+
+    updateJumpButton();
+
+    if (checked === TOTAL) {
+      document.getElementById('celebration').classList.add('show');
+    }
+  }
+
+  function getNextUnchecked() {
+    for (let i = 1; i <= TOTAL; i++) {
+      if (!document.getElementById('s' + i).checked) return i;
+    }
+    return null;
+  }
+
+  function updateJumpButton() {
+    const btn = document.getElementById('jumpBtn');
+    const next = getNextUnchecked();
+    if (next !== null) {
+      btn.classList.add('show');
+      btn.textContent = 'Stop ' + String(next).padStart(2, '0');
+      btn.onclick = () => {
+        document.getElementById('card-' + next).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    } else {
+      btn.classList.remove('show');
+    }
+  }
+
+  /* ── Init ── */
+  const state = loadState();
+  for (let i = 1; i <= TOTAL; i++) {
+    const cb = document.getElementById('s' + i);
+    if (state[i]) cb.checked = true;
+    cb.addEventListener('change', function () {
+      const s = loadState();
+      s[this.dataset.stop] = this.checked;
+      saveState(s);
+      updateProgress();
+    });
+  }
+  updateProgress();
+</script>
+
+</body>
+</html>
